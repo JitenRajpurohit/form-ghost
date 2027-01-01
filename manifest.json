@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Fillcall",
+  "version": "1.0.0",
+  "description": "Save your details once, then fill the form on the current page when you call it.",
+  "minimum_chrome_version": "109",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Fillcall",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["storage", "activeTab", "scripting"],
+  "commands": {
+    "fill-form": {
+      "suggested_key": {
+        "default": "Alt+Shift+F",
+        "mac": "Alt+Shift+F"
+      },
+      "description": "Fill the current page with your saved details"
+    }
+  }
+}

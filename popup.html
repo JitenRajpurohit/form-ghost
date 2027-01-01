@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fillcall</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <p class="eyebrow">On demand</p>
+        <h1>Fillcall</h1>
+      </div>
+      <p class="hint">Alt+Shift+F</p>
+    </header>
+
+    <p class="lede">Save your details here. Call Fillcall on any form, and it fills the matching fields.</p>
+
+    <form id="profile-form" autocomplete="off">
+      <fieldset>
+        <legend>You</legend>
+        <div class="grid two">
+          <label>First name <input name="firstName" autocomplete="given-name" /></label>
+          <label>Last name <input name="lastName" autocomplete="family-name" /></label>
+        </div>
+        <label>Middle name <input name="middleName" autocomplete="additional-name" /></label>
+        <label>Birthday <input name="birthday" type="date" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contact</legend>
+        <label>Email <input name="email" type="email" autocomplete="email" /></label>
+        <label>Phone <input name="phone" type="tel" autocomplete="tel" /></label>
+        <label>Username <input name="username" autocomplete="username" /></label>
+        <label>Website <input name="website" type="url" placeholder="https://" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Address</legend>
+        <label>Street <input name="address1" autocomplete="address-line1" /></label>
+        <label>Apartment, suite <input name="address2" autocomplete="address-line2" /></label>
+        <div class="grid two">
+          <label>City <input name="city" autocomplete="address-level2" /></label>
+          <label>State <input name="state" autocomplete="address-level1" /></label>
+        </div>
+        <div class="grid two">
+          <label>Postal code <input name="postalCode" autocomplete="postal-code" /></label>
+          <label>Country <input name="country" autocomplete="country-name" /></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Work</legend>
+        <label>Company <input name="company" autocomplete="organization" /></label>
+        <label>Job title <input name="jobTitle" autocomplete="organization-title" /></label>
+      </fieldset>
+
+      <label class="check">
+        <input id="overwrite" name="overwrite" type="checkbox" />
+        Replace fields that already have a value
+      </label>
+
+      <footer>
+        <p>Details stay in this browser. Passwords and card numbers are left alone.</p>
+        <div class="footer-actions">
+          <button type="button" id="export" class="linkish">Export</button>
+          <button type="button" id="import" class="linkish">Import</button>
+          <button type="button" id="clear" class="linkish danger">Clear</button>
+        </div>
+        <input id="import-file" type="file" accept="application/json" hidden />
+      </footer>
+    </form>
+
+    <div class="dock">
+      <p id="status" class="status" role="status" hidden></p>
+      <div class="actions">
+        <button type="submit" form="profile-form" class="secondary">Save details</button>
+        <button type="button" id="fill" class="primary">Fill this page</button>
+      </div>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
