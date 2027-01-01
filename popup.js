@@ -2,6 +2,13 @@ const FIELDS = [
   "firstName", "middleName", "lastName", "birthday", "email", "phone", "username",
   "website", "address1", "address2", "city", "state", "postalCode", "country", "company", "jobTitle",
 ];
+const FIELD_LABELS = {
+  firstName: "First name", middleName: "Middle name", lastName: "Last name", birthday: "Birthday",
+  email: "Email", phone: "Phone", username: "Username", website: "Website", address1: "Street",
+  address2: "Apartment, suite", city: "City", state: "State", postalCode: "Postal code",
+  country: "Country", company: "Company", jobTitle: "Job title",
+};
+const FIELD_TYPES = { birthday: "date", email: "email", phone: "tel", website: "url" };
 
 const vaultApi = globalThis.FormGhostVault;
 const csvApi = globalThis.FormGhostCsv;
@@ -14,6 +21,7 @@ const importFile = document.getElementById("import-file");
 const importCsvFile = document.getElementById("import-csv-file");
 const resumeFile = document.getElementById("resume-file");
 let pendingResumeExtras = [];
+let resumeReviewOpen = false;
 
 let vaultData = null;
 let vaultRecord = null;
@@ -171,37 +179,115 @@ function collectEditor() {
   };
 }
 
+function clearResumeReview() {
+  resumeReviewOpen = false;
+  pendingResumeExtras = [];
+  document.getElementById("resume-review").hidden = true;
+  document.getElementById("resume-fields").innerHTML = "";
+  document.getElementById("resume-extras").innerHTML = "";
+}
+
+function renderResumeExtras() {
+  const box = document.getElementById("resume-extras");
+  box.innerHTML = "";
+  if (!pendingResumeExtras.length) {
+    const empty = document.createElement("p");
+    empty.className = "lede";
+    empty.textContent = "No extra fields yet. Add one if the resume has something to remember.";
+    box.appendChild(empty);
+    return;
+  }
+  pendingResumeExtras.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "resume-extra";
+    row.dataset.resumeExtra = String(index);
+    const question = document.createElement("label");
+    question.textContent = "Field";
+    const questionInput = document.createElement("input");
+    questionInput.dataset.extraQuestion = "";
+    questionInput.value = item.question || "";
+    questionInput.placeholder = "Skills";
+    question.appendChild(questionInput);
+    const answer = document.createElement("label");
+    answer.textContent = "Value";
+    const answerInput = document.createElement("input");
+    answerInput.dataset.extraAnswer = "";
+    answerInput.value = item.answer || "";
+    answerInput.placeholder = "What forms should fill";
+    answer.appendChild(answerInput);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "linkish danger";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      readResumeReview();
+      pendingResumeExtras.splice(index, 1);
+      renderResumeExtras();
+    });
+    row.append(question, answer, remove);
+    box.appendChild(row);
+  });
+}
+
 function applyResume(parsed) {
   const details = readDetails();
   for (const [key, value] of Object.entries(parsed.details || {})) {
     if (value) details[key] = value;
   }
   writeDetails(details);
-  pendingResumeExtras = parsed.extras || [];
-  const list = document.getElementById("resume-found");
-  list.hidden = false;
-  list.innerHTML = "";
-  const labels = {
-    firstName: "First name", lastName: "Last name", middleName: "Middle name", birthday: "Birthday",
-    email: "Email", phone: "Phone", username: "Username", website: "Website", address1: "Street",
-    address2: "Apartment", city: "City", state: "State", postalCode: "Postal code", country: "Country",
-    company: "Company", jobTitle: "Job title",
-  };
-  const rows = [
-    ...Object.entries(parsed.details || {}).filter(([, value]) => value).map(([key, value]) => (labels[key] || key) + ": " + value),
-    ...pendingResumeExtras.map((item) => item.question + ": " + item.answer),
-  ];
-  if (!rows.length) {
-    list.innerHTML = "<li><span>No profile details were recognized. You can still type them below.</span></li>";
-  } else {
-    for (const row of rows) {
-      const li = document.createElement("li");
-      li.innerHTML = "<span></span>";
-      li.querySelector("span").textContent = row;
-      list.appendChild(li);
-    }
+  pendingResumeExtras = (parsed.extras || []).map((item) => ({ question: item.question || "", answer: item.answer || "" }));
+  const fields = document.getElementById("resume-fields");
+  fields.innerHTML = "";
+  for (const key of FIELDS) {
+    const label = document.createElement("label");
+    label.textContent = FIELD_LABELS[key] || key;
+    const input = document.createElement("input");
+    input.dataset.resumeField = key;
+    input.type = FIELD_TYPES[key] || "text";
+    input.value = details[key] || "";
+    input.addEventListener("input", () => {
+      const formField = form.elements.namedItem(key);
+      if (formField) formField.value = input.value;
+    });
+    label.appendChild(input);
+    fields.appendChild(label);
   }
-  document.getElementById("resume-save").hidden = false;
+  renderResumeExtras();
+  document.getElementById("resume-review-note").textContent = parsed.found
+    ? "Change any value before it is saved. Extra fields are stored as questions so later forms can reuse them."
+    : "Nothing was recognized. Type the details you want to keep, or add a field.";
+  resumeReviewOpen = true;
+  document.getElementById("resume-review").hidden = false;
+}
+
+function resumePanelVisible() {
+  const panel = document.querySelector('[data-panel="resume"]');
+  return Boolean(panel && !panel.hidden);
+}
+
+function syncResumeFieldsFromForm() {
+  if (!resumeReviewOpen) return;
+  const details = readDetails();
+  document.querySelectorAll("[data-resume-field]").forEach((input) => {
+    input.value = details[input.dataset.resumeField] || "";
+  });
+}
+
+function readResumeReview() {
+  if (!resumeReviewOpen) return;
+  if (resumePanelVisible()) {
+    const details = readDetails();
+    document.querySelectorAll("[data-resume-field]").forEach((input) => {
+      details[input.dataset.resumeField] = input.value.trim();
+    });
+    writeDetails(details);
+  } else {
+    syncResumeFieldsFromForm();
+  }
+  pendingResumeExtras = [...document.querySelectorAll("[data-resume-extra]")].map((row) => ({
+    question: row.querySelector("[data-extra-question]").value.trim(),
+    answer: row.querySelector("[data-extra-answer]").value.trim(),
+  }));
 }
 
 function mergeResumeExtras() {
@@ -217,6 +303,7 @@ function mergeResumeExtras() {
 }
 
 async function persist() {
+  readResumeReview();
   collectEditor();
   mergeResumeExtras();
   const result = await chrome.runtime.sendMessage({ type: "FORM_GHOST_SAVE_VAULT", data: vaultData });
@@ -301,15 +388,24 @@ document.querySelectorAll(".tab").forEach((tab) => {
     document.querySelectorAll(".panel").forEach((panel) => {
       panel.hidden = panel.getAttribute("data-panel") !== tab.getAttribute("data-tab");
     });
+    if (tab.getAttribute("data-tab") === "resume") syncResumeFieldsFromForm();
+    else if (resumeReviewOpen) readResumeReview();
   });
 });
 
 document.getElementById("profile-select").addEventListener("change", async (event) => {
+  readResumeReview();
   collectEditor();
+  mergeResumeExtras();
+  clearResumeReview();
   vaultData.activeProfileId = event.target.value;
   await persist();
   renderProfiles();
   renderQuestions();
+});
+
+form.addEventListener("input", () => {
+  syncResumeFieldsFromForm();
 });
 
 document.getElementById("add-profile").addEventListener("click", async () => {
@@ -318,6 +414,7 @@ document.getElementById("add-profile").addEventListener("click", async () => {
   vaultData.profiles.push({ id, name: "New profile", urlPattern: "", details: {}, questions: [] });
   vaultData.activeProfileId = id;
   await persist();
+  clearResumeReview();
   renderProfiles();
   renderQuestions();
   showStatus("Created a new profile.", false);
@@ -336,6 +433,7 @@ document.getElementById("duplicate-profile").addEventListener("click", async () 
   });
   vaultData.activeProfileId = id;
   await persist();
+  clearResumeReview();
   renderProfiles();
   renderQuestions();
   showStatus("Duplicated this profile.", false);
@@ -349,6 +447,7 @@ document.getElementById("delete-profile").addEventListener("click", async () => 
   vaultData.profiles = vaultData.profiles.filter((profile) => profile.id !== vaultData.activeProfileId);
   vaultData.activeProfileId = vaultData.profiles[0].id;
   await persist();
+  clearResumeReview();
   renderProfiles();
   renderQuestions();
   showStatus("Deleted that profile.", false);
@@ -369,15 +468,28 @@ resumeFile.addEventListener("change", async () => {
     collectEditor();
     const parsed = await resumeApi.extractResume(file);
     applyResume(parsed);
-    showStatus(parsed.found ? "Review the extracted details, then save them." : "The resume was read, but no profile details were recognized.", !parsed.found);
+    showStatus(parsed.found ? "Edit the extracted details, add any missing fields, then save." : "The resume was read, but no profile details were recognized.", !parsed.found);
   } catch (error) {
     showStatus(error.message || "That resume could not be read.", true);
+  }
+});
+
+document.getElementById("resume-add-field").addEventListener("click", () => {
+  readResumeReview();
+  pendingResumeExtras.push({ question: "", answer: "" });
+  renderResumeExtras();
+  const rows = document.querySelectorAll("[data-resume-extra]");
+  const last = rows[rows.length - 1];
+  if (last) {
+    last.scrollIntoView({ block: "center" });
+    last.querySelector("[data-extra-question]").focus();
   }
 });
 
 document.getElementById("resume-save").addEventListener("click", async () => {
   try {
     await persist();
+    clearResumeReview();
     renderProfiles();
     renderQuestions();
     showStatus("Saved the resume details in the encrypted vault.", false);
@@ -409,7 +521,9 @@ document.getElementById("save").addEventListener("click", async () => {
   }
   try {
     await persist();
+    if (resumeReviewOpen) clearResumeReview();
     renderProfiles();
+    renderQuestions();
     showStatus("Saved in the encrypted vault.", false);
   } catch (error) {
     showStatus(error.message || "Could not save the vault.", true);

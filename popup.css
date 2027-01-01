@@ -20,11 +20,16 @@ html, body {
   color: var(--ink);
 }
 
+html {
+  height: 580px;
+  overflow: hidden;
+}
+
 body {
   width: 380px;
-  max-height: 580px;
+  height: 580px;
   overflow: auto;
-  padding: 16px 16px 150px;
+  padding: 16px 16px 176px;
 }
 
 .top {
@@ -220,7 +225,7 @@ footer p {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   margin: 12px 0;
 }
@@ -239,15 +244,24 @@ footer p {
 
 .panel { margin-bottom: 8px; }
 
-.resume-box {
-  margin: 0 0 12px;
-  padding: 10px;
+#resume-review { margin-top: 12px; }
+
+#resume-review .wide { margin-top: 8px; }
+
+#resume-review button,
+.resume-extra { scroll-margin-bottom: 180px; }
+
+.resume-extra {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
+  border-radius: 10px;
+  background: var(--paper);
 }
 
-.resume-box .wide { margin-top: 8px; }
+.resume-extra .linkish { justify-self: start; padding: 0; }
 
 .row {
   display: grid;

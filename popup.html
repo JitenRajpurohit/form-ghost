@@ -26,6 +26,7 @@
       <nav class="tabs" aria-label="Form Ghost sections">
         <button type="button" data-tab="fill" class="tab active">Fill</button>
         <button type="button" data-tab="details" class="tab">Details</button>
+        <button type="button" data-tab="resume" class="tab">Resume</button>
         <button type="button" data-tab="questions" class="tab">Questions</button>
         <button type="button" data-tab="record" class="tab">Record</button>
         <button type="button" data-tab="settings" class="tab">Settings</button>
@@ -41,13 +42,6 @@
       </section>
 
       <section data-panel="details" class="panel" hidden>
-        <div class="resume-box">
-          <p class="lede">Upload a PDF, Word, or text resume. Form Ghost reads it in this browser, fills the profile below, and waits for you to review it before saving.</p>
-          <button type="button" id="resume-upload" class="secondary wide">Upload resume</button>
-          <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden />
-          <ul id="resume-found" class="list" hidden></ul>
-          <button type="button" id="resume-save" class="primary wide" hidden>Save extracted details</button>
-        </div>
         <form id="profile-form" autocomplete="off">
           <label>Profile name <input id="profile-name" /></label>
           <label>Use on URLs containing <input id="url-pattern" placeholder="jobs.example.com" /></label>
@@ -91,6 +85,25 @@
             <label>Job title <input name="jobTitle" /></label>
           </fieldset>
         </form>
+      </section>
+
+      <section data-panel="resume" class="panel" hidden>
+        <p class="lede">Upload a PDF, Word, or text resume. Form Ghost reads it in this browser. Edit anything that was read wrong, add a field if something is missing, then save.</p>
+        <button type="button" id="resume-upload" class="secondary wide">Upload resume</button>
+        <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden />
+        <div id="resume-review" hidden>
+          <p id="resume-review-note" class="lede">Change any value before it is saved. Extra fields are stored as questions so later forms can reuse them.</p>
+          <fieldset>
+            <legend>Profile fields</legend>
+            <div id="resume-fields"></div>
+          </fieldset>
+          <fieldset>
+            <legend>More fields</legend>
+            <div id="resume-extras"></div>
+            <button type="button" id="resume-add-field" class="secondary wide">Add field</button>
+          </fieldset>
+          <button type="button" id="resume-save" class="primary wide">Save extracted details</button>
+        </div>
       </section>
 
       <section data-panel="questions" class="panel" hidden>

@@ -18,7 +18,7 @@ Chrome asks for access to websites so Form Ghost can record a form, wait for the
 
 1. Open the Form Ghost popup.
 2. Create a passphrase of at least 8 characters.
-3. Add your details, or upload a resume on the **Details** tab, then click **Save**.
+3. Add your details, or upload a resume on the **Resume** tab, then click **Save**.
 
 If you used an earlier Form Ghost build, creating the vault encrypts the details already stored in this browser.
 
@@ -42,12 +42,12 @@ Fill speed, the pause between fields, and the wait for a loading page are in **S
 
 ## Upload a resume
 
-1. Open the **Details** tab.
+1. Open the **Resume** tab.
 2. Click **Upload resume** and choose a PDF, Word `.docx`, or text file.
-3. Review the extracted name, contact, address, and work details.
+3. Edit any extracted value that looks wrong, and add a field if the resume has something Form Ghost did not pick up.
 4. Click **Save extracted details**.
 
-The file is read in this browser and is not uploaded. Skills, education, a summary, LinkedIn, and GitHub are saved as questions so later forms can reuse them. A scanned PDF with no text cannot be read. Check the fields before saving, because resume layouts vary.
+The file is read in this browser and is not uploaded. Skills, education, a summary, LinkedIn, GitHub, and fields you add are saved as questions so later forms can reuse them. A scanned PDF with no text cannot be read. Check the fields before saving, because resume layouts vary.
 
 ## Save your own questions
 
