@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Fillcall",
-  "version": "1.0.0",
-  "description": "Save your details once, then fill the form on the current page when you call it.",
+  "version": "1.1.0",
+  "description": "Record a form or save your answers, then fill it in one click. Details stay encrypted in this browser.",
   "minimum_chrome_version": "109",
   "action": {
     "default_popup": "popup.html",
@@ -23,7 +23,7 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["storage", "activeTab", "scripting"],
+  "permissions": ["storage", "activeTab", "scripting", "contextMenus"],
   "commands": {
     "fill-form": {
       "suggested_key": {

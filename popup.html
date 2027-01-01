@@ -9,77 +9,124 @@
   <body>
     <header class="top">
       <div>
-        <p class="eyebrow">On demand</p>
+        <p class="eyebrow">Private vault</p>
         <h1>Fillcall</h1>
       </div>
       <p class="hint">Alt+Shift+F</p>
     </header>
 
-    <p class="lede">Save your details here. Call Fillcall on any form, and it fills the matching fields.</p>
+    <section id="lock-screen" class="lock" hidden>
+      <p id="lock-copy" class="lede">Create a passphrase. Fillcall encrypts your details in this browser and never sends them anywhere.</p>
+      <label>Passphrase <input id="passphrase" type="password" autocomplete="new-password" /></label>
+      <label id="confirm-wrap">Confirm passphrase <input id="passphrase-confirm" type="password" autocomplete="new-password" /></label>
+      <button type="button" id="unlock" class="primary wide">Unlock vault</button>
+    </section>
 
-    <form id="profile-form" autocomplete="off">
-      <fieldset>
-        <legend>You</legend>
-        <div class="grid two">
-          <label>First name <input name="firstName" autocomplete="given-name" /></label>
-          <label>Last name <input name="lastName" autocomplete="family-name" /></label>
+    <div id="app" hidden>
+      <nav class="tabs" aria-label="Fillcall sections">
+        <button type="button" data-tab="fill" class="tab active">Fill</button>
+        <button type="button" data-tab="details" class="tab">Details</button>
+        <button type="button" data-tab="questions" class="tab">Questions</button>
+        <button type="button" data-tab="record" class="tab">Record</button>
+        <button type="button" data-tab="vault" class="tab">Vault</button>
+      </nav>
+
+      <section data-panel="fill" class="panel">
+        <label>Profile
+          <select id="profile-select"></select>
+        </label>
+        <p class="lede">Fill uses a saved recording for this page when one exists, then your profile, then your saved questions. The local matcher only chooses among answers you saved.</p>
+        <label class="check"><input id="overwrite" type="checkbox" /> Replace fields that already have a value</label>
+        <label class="check"><input id="smart-match" type="checkbox" /> Match saved questions on new forms</label>
+        <label>Pause between fields (ms) <input id="delay" type="number" min="0" max="2000" step="20" /></label>
+        <label class="check"><input id="replay-clicks" type="checkbox" /> Replay recorded button clicks</label>
+      </section>
+
+      <section data-panel="details" class="panel" hidden>
+        <form id="profile-form" autocomplete="off">
+          <label>Profile name <input id="profile-name" /></label>
+          <label>Use on URLs containing <input id="url-pattern" placeholder="jobs.example.com" /></label>
+          <div class="row">
+            <button type="button" id="add-profile" class="secondary">New profile</button>
+            <button type="button" id="duplicate-profile" class="secondary">Duplicate</button>
+            <button type="button" id="delete-profile" class="secondary">Delete</button>
+          </div>
+          <fieldset>
+            <legend>You</legend>
+            <div class="grid two">
+              <label>First name <input name="firstName" /></label>
+              <label>Last name <input name="lastName" /></label>
+            </div>
+            <label>Middle name <input name="middleName" /></label>
+            <label>Birthday <input name="birthday" type="date" /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Contact</legend>
+            <label>Email <input name="email" type="email" /></label>
+            <label>Phone <input name="phone" type="tel" /></label>
+            <label>Username <input name="username" /></label>
+            <label>Website <input name="website" type="url" placeholder="https://" /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Address</legend>
+            <label>Street <input name="address1" /></label>
+            <label>Apartment, suite <input name="address2" /></label>
+            <div class="grid two">
+              <label>City <input name="city" /></label>
+              <label>State <input name="state" /></label>
+            </div>
+            <div class="grid two">
+              <label>Postal code <input name="postalCode" /></label>
+              <label>Country <input name="country" /></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Work</legend>
+            <label>Company <input name="company" /></label>
+            <label>Job title <input name="jobTitle" /></label>
+          </fieldset>
+        </form>
+      </section>
+
+      <section data-panel="questions" class="panel" hidden>
+        <p class="lede">Save a question the way a form asks it, plus the answer. Fillcall reuses that answer when the same question shows up again.</p>
+        <label>Question <input id="question-text" placeholder="Which studio are you applying to?" /></label>
+        <label>Answer <input id="answer-text" placeholder="North Pier Studio" /></label>
+        <button type="button" id="add-question" class="secondary wide">Save question</button>
+        <ul id="question-list" class="list"></ul>
+      </section>
+
+      <section data-panel="record" class="panel" hidden>
+        <p class="lede">Open a form, start recording, fill it yourself, then save. Later, Fill this page puts those values back, including checkboxes and dropdowns.</p>
+        <label>Recording name <input id="recording-name" placeholder="Workshop registration" /></label>
+        <div class="row">
+          <button type="button" id="record-start" class="secondary">Start recording</button>
+          <button type="button" id="record-stop" class="primary">Stop and save</button>
         </div>
-        <label>Middle name <input name="middleName" autocomplete="additional-name" /></label>
-        <label>Birthday <input name="birthday" type="date" /></label>
-      </fieldset>
+        <ul id="recording-list" class="list"></ul>
+      </section>
 
-      <fieldset>
-        <legend>Contact</legend>
-        <label>Email <input name="email" type="email" autocomplete="email" /></label>
-        <label>Phone <input name="phone" type="tel" autocomplete="tel" /></label>
-        <label>Username <input name="username" autocomplete="username" /></label>
-        <label>Website <input name="website" type="url" placeholder="https://" /></label>
-      </fieldset>
-
-      <fieldset>
-        <legend>Address</legend>
-        <label>Street <input name="address1" autocomplete="address-line1" /></label>
-        <label>Apartment, suite <input name="address2" autocomplete="address-line2" /></label>
-        <div class="grid two">
-          <label>City <input name="city" autocomplete="address-level2" /></label>
-          <label>State <input name="state" autocomplete="address-level1" /></label>
-        </div>
-        <div class="grid two">
-          <label>Postal code <input name="postalCode" autocomplete="postal-code" /></label>
-          <label>Country <input name="country" autocomplete="country-name" /></label>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Work</legend>
-        <label>Company <input name="company" autocomplete="organization" /></label>
-        <label>Job title <input name="jobTitle" autocomplete="organization-title" /></label>
-      </fieldset>
-
-      <label class="check">
-        <input id="overwrite" name="overwrite" type="checkbox" />
-        Replace fields that already have a value
-      </label>
-
-      <footer>
-        <p>Details stay in this browser. Passwords and card numbers are left alone.</p>
+      <section data-panel="vault" class="panel" hidden>
+        <p class="lede">The vault stays encrypted in this browser. The passphrase is not stored. If you forget it, the saved details cannot be recovered.</p>
         <div class="footer-actions">
-          <button type="button" id="export" class="linkish">Export</button>
-          <button type="button" id="import" class="linkish">Import</button>
-          <button type="button" id="clear" class="linkish danger">Clear</button>
+          <button type="button" id="export" class="linkish">Export vault</button>
+          <button type="button" id="import" class="linkish">Import vault</button>
+          <button type="button" id="lock" class="linkish">Lock</button>
+          <button type="button" id="clear" class="linkish danger">Erase vault</button>
         </div>
         <input id="import-file" type="file" accept="application/json" hidden />
-      </footer>
-    </form>
+      </section>
+    </div>
 
     <div class="dock">
       <p id="status" class="status" role="status" hidden></p>
       <div class="actions">
-        <button type="submit" form="profile-form" class="secondary">Save details</button>
+        <button type="button" id="save" class="secondary">Save</button>
         <button type="button" id="fill" class="primary">Fill this page</button>
       </div>
     </div>
 
+    <script src="vault.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

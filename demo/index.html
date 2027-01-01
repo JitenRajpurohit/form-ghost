@@ -60,6 +60,12 @@
         color: var(--ink);
         background: white;
       }
+      .choice {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .choice input { width: auto; }
       .note {
         margin: 0;
         padding: 10px 12px;
@@ -143,7 +149,9 @@
         <label>Birthday <input type="date" name="dob" /></label>
         <label>Password <input type="password" name="password" autocomplete="new-password" /></label>
         <label>Card number <input name="card_number" inputmode="numeric" /></label>
+        <label>Which studio are you applying to? <input name="studio_question" /></label>
         <label>Notes for the organizer <textarea name="notes" rows="3" placeholder="Anything we should know"></textarea></label>
+        <label class="choice"><input type="checkbox" name="agree" value="yes" /> I can attend the full workshop</label>
         <p class="note">This page is only for trying Fillcall. Nothing here is submitted to a server.</p>
         <button type="submit">Show what the form holds</button>
       </form>
