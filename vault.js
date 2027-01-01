@@ -117,13 +117,35 @@
         },
       ],
       recordings: [],
-      settings: {
-        overwrite: false,
-        smartMatch: true,
-        delayMs: 0,
-        replayClicks: false,
-      },
+      settings: defaultSettings(),
     };
+  }
+
+  function defaultSettings() {
+    return {
+      overwrite: false,
+      smartMatch: true,
+      recognizeFields: true,
+      delayMs: 0,
+      fillSpeed: "normal",
+      replayClicks: true,
+      clickSubmit: false,
+      smartWait: true,
+      waitMs: 4000,
+      autoFill: false,
+      syncEnabled: true,
+    };
+  }
+
+  function normalizeVault(data) {
+    const base = emptyVault();
+    const next = data && typeof data === "object" ? data : base;
+    next.profiles = Array.isArray(next.profiles) && next.profiles.length ? next.profiles : base.profiles;
+    next.recordings = Array.isArray(next.recordings) ? next.recordings : [];
+    next.activeProfileId = next.activeProfileId || next.profiles[0].id;
+    next.settings = { ...defaultSettings(), ...(next.settings || {}) };
+    if (next.settings.replayClicks == null) next.settings.replayClicks = true;
+    return next;
   }
 
   const api = {
@@ -134,6 +156,8 @@
     exportKey,
     importKey,
     emptyVault,
+    defaultSettings,
+    normalizeVault,
     bytesToBase64,
     base64ToBytes,
   };

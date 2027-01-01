@@ -220,16 +220,16 @@ footer p {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 4px;
   margin: 12px 0;
 }
 
 .tab {
-  padding: 7px 4px;
+  padding: 7px 2px;
   background: #e7e0d4;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .tab.active {
@@ -245,6 +245,10 @@ footer p {
   gap: 6px;
   margin: 0 0 10px;
 }
+
+.row.two { grid-template-columns: 1fr 1fr; }
+
+.footer-actions { flex-wrap: wrap; }
 
 .wide { width: 100%; }
 

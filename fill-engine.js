@@ -319,13 +319,25 @@
     return scored.length ? scored[0].option : null;
   }
 
+  function formatDateValue(iso, meta) {
+    const match = clean(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return clean(iso);
+    const type = clean(meta && meta.type).toLowerCase();
+    if (type === "date" || type === "datetime-local") return match[0];
+    if (type === "month") return match[1] + "-" + match[2];
+    const hint = normalize([meta && meta.placeholder, meta && meta.label, meta && meta.name].join(" "));
+    if (hint.includes("dd mm") || hint.includes("dd/mm") || hint.includes("day month")) {
+      return match[3] + "/" + match[2] + "/" + match[1];
+    }
+    if (hint.includes("mm dd") || hint.includes("mm/dd") || hint.includes("month day")) {
+      return match[2] + "/" + match[3] + "/" + match[1];
+    }
+    return match[0];
+  }
+
   function valueForField(values, key, meta) {
     if (!key) return "";
-    if (key === "birthday") {
-      const type = clean(meta && meta.type).toLowerCase();
-      if (type === "date") return values.birthday;
-      return values.birthday;
-    }
+    if (key === "birthday") return formatDateValue(values.birthday, meta);
     if (key === "birthdayDay") return values.birthdayDayPadded || values.birthdayDay;
     if (key === "birthdayMonth") return values.birthdayMonthPadded || values.birthdayMonth;
     return values[key] || "";
@@ -337,6 +349,7 @@
     profileHasDetails,
     matchSelectOption,
     valueForField,
+    formatDateValue,
     shouldSkip,
     normalize,
   };

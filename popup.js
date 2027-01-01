@@ -4,11 +4,13 @@ const FIELDS = [
 ];
 
 const vaultApi = globalThis.FillcallVault;
+const csvApi = globalThis.FillcallCsv;
 const form = document.getElementById("profile-form");
 const statusEl = document.getElementById("status");
 const lockScreen = document.getElementById("lock-screen");
 const app = document.getElementById("app");
 const importFile = document.getElementById("import-file");
+const importCsvFile = document.getElementById("import-csv-file");
 
 let vaultData = null;
 let vaultRecord = null;
@@ -112,10 +114,38 @@ function renderRecordings() {
 }
 
 function renderSettings() {
-  document.getElementById("overwrite").checked = Boolean(vaultData.settings.overwrite);
-  document.getElementById("smart-match").checked = vaultData.settings.smartMatch !== false;
-  document.getElementById("delay").value = String(vaultData.settings.delayMs || 0);
-  document.getElementById("replay-clicks").checked = Boolean(vaultData.settings.replayClicks);
+  const settings = vaultData.settings;
+  document.getElementById("overwrite").checked = Boolean(settings.overwrite);
+  document.getElementById("recognize-fields").checked = settings.recognizeFields !== false;
+  document.getElementById("smart-match").checked = settings.smartMatch !== false;
+  document.getElementById("auto-fill").checked = Boolean(settings.autoFill);
+  document.getElementById("replay-clicks").checked = settings.replayClicks !== false;
+  document.getElementById("click-submit").checked = Boolean(settings.clickSubmit);
+  document.getElementById("smart-wait").checked = settings.smartWait !== false;
+  document.getElementById("sync-enabled").checked = settings.syncEnabled !== false;
+  document.getElementById("delay").value = String(settings.delayMs || 0);
+  document.getElementById("wait-ms").value = String(settings.waitMs || 4000);
+  document.getElementById("fill-speed").value = settings.fillSpeed || "normal";
+  refreshSyncStatus();
+}
+
+async function refreshSyncStatus() {
+  const el = document.getElementById("sync-status");
+  if (!vaultData || vaultData.settings.syncEnabled === false) {
+    el.textContent = "Chrome sync is off. The encrypted vault stays on this browser.";
+    return;
+  }
+  const result = await chrome.runtime.sendMessage({ type: "FILLCALL_SYNC_STATUS" });
+  const status = result && result.status;
+  if (status && status.reason === "too-large") {
+    el.textContent = "This vault is too large for Chrome sync. Export the encrypted file to move it.";
+  } else if (status && status.ok) {
+    el.textContent = "The encrypted vault is synced with this Chrome profile.";
+  } else if (status && status.reason === "unavailable") {
+    el.textContent = "Chrome sync is unavailable right now. The vault is still saved in this browser.";
+  } else {
+    el.textContent = "Chrome sync will update the next time the vault is saved.";
+  }
 }
 
 function collectEditor() {
@@ -125,17 +155,26 @@ function collectEditor() {
   profile.details = readDetails();
   vaultData.settings = {
     overwrite: document.getElementById("overwrite").checked,
+    recognizeFields: document.getElementById("recognize-fields").checked,
     smartMatch: document.getElementById("smart-match").checked,
-    delayMs: Math.max(0, Number(document.getElementById("delay").value) || 0),
+    autoFill: document.getElementById("auto-fill").checked,
     replayClicks: document.getElementById("replay-clicks").checked,
+    clickSubmit: document.getElementById("click-submit").checked,
+    smartWait: document.getElementById("smart-wait").checked,
+    syncEnabled: document.getElementById("sync-enabled").checked,
+    delayMs: Math.max(0, Number(document.getElementById("delay").value) || 0),
+    waitMs: Math.max(400, Number(document.getElementById("wait-ms").value) || 4000),
+    fillSpeed: document.getElementById("fill-speed").value || "normal",
   };
 }
 
 async function persist() {
   collectEditor();
-  vaultRecord = await vaultApi.reseal(vaultKey, vaultRecord, vaultData);
-  await chrome.storage.local.set({ vault: vaultRecord });
-  await chrome.storage.local.remove(["profile", "settings"]);
+  const result = await chrome.runtime.sendMessage({ type: "FILLCALL_SAVE_VAULT", data: vaultData });
+  if (!result || !result.ok) throw new Error((result && result.error) || "Could not save the vault.");
+  const stored = await chrome.storage.local.get({ vault: null });
+  vaultRecord = stored.vault;
+  await refreshSyncStatus();
 }
 
 async function rememberSession() {
@@ -145,6 +184,7 @@ async function rememberSession() {
 function showApp() {
   lockScreen.hidden = true;
   app.hidden = false;
+  vaultData = vaultApi.normalizeVault(vaultData);
   renderProfiles();
   renderQuestions();
   renderRecordings();
@@ -157,7 +197,7 @@ function showLock(isNew) {
   lockScreen.hidden = false;
   document.getElementById("confirm-wrap").hidden = !isNew;
   document.getElementById("lock-copy").textContent = isNew
-    ? "Create a passphrase. Fillcall encrypts your details in this browser and never sends them anywhere."
+    ? "Create a passphrase. Fillcall encrypts your details in this browser. Chrome sync, if you leave it on, carries only the encrypted vault."
     : "Enter your passphrase to unlock the vault in this browser.";
   document.getElementById("unlock").textContent = isNew ? "Create vault" : "Unlock vault";
 }
@@ -183,18 +223,22 @@ async function unlockOrCreate() {
       const sealed = await vaultApi.encryptVault(passphrase, vaultData);
       vaultRecord = sealed.record;
       vaultKey = sealed.key;
-      await chrome.storage.local.set({ vault: vaultRecord });
+      await chrome.storage.local.set({ vault: vaultRecord, vaultUpdatedAt: Date.now() });
       await chrome.storage.local.remove(["profile", "settings", "lastFill"]);
     } else {
+      await chrome.runtime.sendMessage({ type: "FILLCALL_RECONCILE_SYNC" });
+      const stored = await chrome.storage.local.get({ vault: null });
+      vaultRecord = stored.vault || vaultRecord;
       const opened = await vaultApi.decryptVault(passphrase, vaultRecord);
-      vaultData = opened.data;
+      vaultData = vaultApi.normalizeVault(opened.data);
       vaultKey = opened.key;
     }
     await rememberSession();
     document.getElementById("passphrase").value = "";
     document.getElementById("passphrase-confirm").value = "";
     showApp();
-    showStatus(creating ? "Vault created. Your details stay encrypted in this browser." : "Vault unlocked.", false);
+    if (creating) await persist();
+    showStatus(creating ? "Vault created. Your details stay encrypted." : "Vault unlocked.", false);
   } catch (_error) {
     showStatus("That passphrase did not unlock the vault.", true);
   }
@@ -282,9 +326,13 @@ document.getElementById("save").addEventListener("click", async () => {
     showStatus("Unlock the vault first.", true);
     return;
   }
-  await persist();
-  renderProfiles();
-  showStatus("Saved in the encrypted vault.", false);
+  try {
+    await persist();
+    renderProfiles();
+    showStatus("Saved in the encrypted vault.", false);
+  } catch (error) {
+    showStatus(error.message || "Could not save the vault.", true);
+  }
 });
 
 document.getElementById("fill").addEventListener("click", async () => {
@@ -317,7 +365,7 @@ document.getElementById("record-stop").addEventListener("click", async () => {
   }
   const stored = await chrome.storage.local.get({ vault: null });
   vaultRecord = stored.vault;
-  vaultData = await vaultApi.decryptWithKey(vaultKey, vaultRecord);
+  vaultData = vaultApi.normalizeVault(await vaultApi.decryptWithKey(vaultKey, vaultRecord));
   renderRecordings();
   showStatus(result.message, false);
 });
@@ -331,19 +379,30 @@ document.getElementById("lock").addEventListener("click", async () => {
   showStatus("Vault locked.", false);
 });
 
-document.getElementById("export").addEventListener("click", async () => {
-  await persist();
-  const blob = new Blob([JSON.stringify(vaultRecord, null, 2)], { type: "application/json" });
+function download(filename, text, type) {
+  const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "fillcall-vault.json";
+  link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+document.getElementById("export").addEventListener("click", async () => {
+  await persist();
+  download("fillcall-vault.json", JSON.stringify(vaultRecord, null, 2), "application/json");
   showStatus("Exported the encrypted vault. The passphrase is still required to open it.", false);
 });
 
+document.getElementById("export-csv").addEventListener("click", async () => {
+  await persist();
+  download("fillcall-profiles.csv", csvApi.exportVaultCsv(vaultData), "text/csv");
+  showStatus("Exported a plain-text CSV. Keep that file private.", false);
+});
+
 document.getElementById("import").addEventListener("click", () => importFile.click());
+document.getElementById("import-csv").addEventListener("click", () => importCsvFile.click());
 
 importFile.addEventListener("change", async () => {
   const file = importFile.files && importFile.files[0];
@@ -355,7 +414,7 @@ importFile.addEventListener("change", async () => {
     vaultRecord = parsed;
     vaultData = null;
     vaultKey = null;
-    await chrome.storage.local.set({ vault: vaultRecord });
+    await chrome.storage.local.set({ vault: vaultRecord, vaultUpdatedAt: Date.now() });
     await chrome.storage.session.remove("vaultKey");
     showLock(false);
     showStatus("Imported an encrypted vault. Enter its passphrase to unlock it.", false);
@@ -364,9 +423,28 @@ importFile.addEventListener("change", async () => {
   }
 });
 
+importCsvFile.addEventListener("change", async () => {
+  const file = importCsvFile.files && importCsvFile.files[0];
+  importCsvFile.value = "";
+  if (!file || !vaultData) return;
+  try {
+    const count = csvApi.importVaultCsv(vaultData, await file.text());
+    await persist();
+    renderProfiles();
+    renderQuestions();
+    renderRecordings();
+    showStatus("Imported " + count + " CSV rows into this vault.", false);
+  } catch (error) {
+    showStatus(error.message || "That CSV could not be imported.", true);
+  }
+});
+
 document.getElementById("clear").addEventListener("click", async () => {
-  await chrome.storage.local.remove(["vault", "profile", "settings", "lastFill"]);
-  await chrome.storage.session.remove(["vaultKey", "lastFill", "recordingTabId"]);
+  await chrome.storage.local.remove(["vault", "vaultUpdatedAt", "profile", "settings", "lastFill"]);
+  await chrome.storage.session.remove(["vaultKey", "lastFill", "recordingTabId", "recording"]);
+  const synced = await chrome.storage.sync.get(null);
+  const keys = Object.keys(synced).filter((key) => key === "fc_meta" || key.startsWith("fc_chunk_"));
+  if (keys.length) await chrome.storage.sync.remove(keys);
   vaultData = null;
   vaultKey = null;
   vaultRecord = null;
@@ -375,6 +453,7 @@ document.getElementById("clear").addEventListener("click", async () => {
 });
 
 async function boot() {
+  await chrome.runtime.sendMessage({ type: "FILLCALL_RECONCILE_SYNC" }).catch(() => {});
   const stored = await chrome.storage.local.get({ vault: null, profile: null });
   vaultRecord = stored.vault;
   if (!vaultRecord) {
@@ -386,7 +465,7 @@ async function boot() {
     const session = await chrome.storage.session.get({ vaultKey: "" });
     if (session.vaultKey) {
       vaultKey = await vaultApi.importKey(session.vaultKey);
-      vaultData = await vaultApi.decryptWithKey(vaultKey, vaultRecord);
+      vaultData = vaultApi.normalizeVault(await vaultApi.decryptWithKey(vaultKey, vaultRecord));
       showApp();
       const last = await chrome.storage.session.get({ lastFill: null });
       if (last.lastFill && Date.now() - last.lastFill.at < 15000) {

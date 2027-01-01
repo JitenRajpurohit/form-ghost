@@ -147,12 +147,32 @@
         </div>
         <label>Website <input name="portfolio" placeholder="https://" /></label>
         <label>Birthday <input type="date" name="dob" /></label>
+        <label>Birthday as text <input name="birth_text" placeholder="MM/DD/YYYY" /></label>
         <label>Password <input type="password" name="password" autocomplete="new-password" /></label>
         <label>Card number <input name="card_number" inputmode="numeric" /></label>
         <label>Which studio are you applying to? <input name="studio_question" /></label>
+        <fieldset>
+          <legend>Session</legend>
+          <label class="choice"><input type="radio" name="session" value="morning" /> Morning</label>
+          <label class="choice"><input type="radio" name="session" value="afternoon" /> Afternoon</label>
+        </fieldset>
+        <div class="field">
+          <span>Track</span>
+          <button type="button" id="track-button" aria-haspopup="listbox">Choose a track</button>
+          <div id="track-list" hidden>
+            <button type="button" data-track="Design">Design</button>
+            <button type="button" data-track="Engineering">Engineering</button>
+          </div>
+          <input type="hidden" name="track" id="track-value" />
+        </div>
         <label>Notes for the organizer <textarea name="notes" rows="3" placeholder="Anything we should know"></textarea></label>
         <label class="choice"><input type="checkbox" name="agree" value="yes" /> I can attend the full workshop</label>
+        <div id="step-two" hidden>
+          <p class="note" id="loading-note" hidden>Loading the second step…</p>
+          <label>Emergency contact <input name="emergency_contact" /></label>
+        </div>
         <p class="note">This page is only for trying Fillcall. Nothing here is submitted to a server.</p>
+        <button type="button" id="next-step">Next</button>
         <button type="submit">Show what the form holds</button>
       </form>
       <pre id="summary">Submit the form after filling to see the captured values.</pre>
@@ -160,6 +180,29 @@
     <script>
       const form = document.getElementById("practice-form");
       const summary = document.getElementById("summary");
+      const trackButton = document.getElementById("track-button");
+      const trackList = document.getElementById("track-list");
+      const trackValue = document.getElementById("track-value");
+      trackButton.addEventListener("click", () => { trackList.hidden = !trackList.hidden; });
+      trackList.addEventListener("click", (event) => {
+        const choice = event.target.getAttribute("data-track");
+        if (!choice) return;
+        trackValue.value = choice;
+        trackButton.textContent = choice;
+        trackList.hidden = true;
+        trackValue.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      document.getElementById("next-step").addEventListener("click", () => {
+        const step = document.getElementById("step-two");
+        const loading = document.getElementById("loading-note");
+        step.hidden = false;
+        loading.hidden = false;
+        step.querySelector("input").hidden = true;
+        setTimeout(() => {
+          loading.hidden = true;
+          step.querySelector("input").hidden = false;
+        }, 450);
+      });
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const data = Object.fromEntries(new FormData(form).entries());

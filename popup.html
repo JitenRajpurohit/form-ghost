@@ -28,6 +28,7 @@
         <button type="button" data-tab="details" class="tab">Details</button>
         <button type="button" data-tab="questions" class="tab">Questions</button>
         <button type="button" data-tab="record" class="tab">Record</button>
+        <button type="button" data-tab="settings" class="tab">Settings</button>
         <button type="button" data-tab="vault" class="tab">Vault</button>
       </nav>
 
@@ -35,11 +36,8 @@
         <label>Profile
           <select id="profile-select"></select>
         </label>
-        <p class="lede">Fill uses a saved recording for this page when one exists, then your profile, then your saved questions. The local matcher only chooses among answers you saved.</p>
+        <p class="lede">Fill replays a recording for this page, then the matching profile, then your saved questions. Use Settings to change speed, delays, and recognition.</p>
         <label class="check"><input id="overwrite" type="checkbox" /> Replace fields that already have a value</label>
-        <label class="check"><input id="smart-match" type="checkbox" /> Match saved questions on new forms</label>
-        <label>Pause between fields (ms) <input id="delay" type="number" min="0" max="2000" step="20" /></label>
-        <label class="check"><input id="replay-clicks" type="checkbox" /> Replay recorded button clicks</label>
       </section>
 
       <section data-panel="details" class="panel" hidden>
@@ -97,24 +95,49 @@
       </section>
 
       <section data-panel="record" class="panel" hidden>
-        <p class="lede">Open a form, start recording, fill it yourself, then save. Later, Fill this page puts those values back, including checkboxes and dropdowns.</p>
+        <p class="lede">Open a form, start recording, fill it yourself, then save. Later, Fill this page puts those values back, including later steps after a Next click.</p>
         <label>Recording name <input id="recording-name" placeholder="Workshop registration" /></label>
-        <div class="row">
+        <div class="row two">
           <button type="button" id="record-start" class="secondary">Start recording</button>
           <button type="button" id="record-stop" class="primary">Stop and save</button>
         </div>
         <ul id="recording-list" class="list"></ul>
       </section>
 
+      <section data-panel="settings" class="panel" hidden>
+        <p class="lede">These choices stay in the encrypted vault. Chrome sync carries only that encrypted vault, and only when it fits in Chrome sync.</p>
+        <label class="check"><input id="recognize-fields" type="checkbox" /> Recognize and fill new forms</label>
+        <label class="check"><input id="smart-match" type="checkbox" /> Match saved questions on new forms</label>
+        <label class="check"><input id="auto-fill" type="checkbox" /> Fill matching sites when the page opens</label>
+        <label class="check"><input id="replay-clicks" type="checkbox" /> Replay recorded button clicks</label>
+        <label class="check"><input id="click-submit" type="checkbox" /> Also click the final submit button</label>
+        <label class="check"><input id="smart-wait" type="checkbox" /> Wait for loading pages and new fields</label>
+        <label class="check"><input id="sync-enabled" type="checkbox" /> Sync the encrypted vault with Chrome</label>
+        <label>Pause between fields (ms) <input id="delay" type="number" min="0" max="2000" step="20" /></label>
+        <label>Longest wait for a page (ms) <input id="wait-ms" type="number" min="400" max="15000" step="100" /></label>
+        <label>Fill speed
+          <select id="fill-speed">
+            <option value="instant">Instant</option>
+            <option value="fast">Fast</option>
+            <option value="normal">Normal</option>
+            <option value="slow">Slow</option>
+          </select>
+        </label>
+        <p id="sync-status" class="lede"></p>
+      </section>
+
       <section data-panel="vault" class="panel" hidden>
-        <p class="lede">The vault stays encrypted in this browser. The passphrase is not stored. If you forget it, the saved details cannot be recovered.</p>
+        <p class="lede">The vault stays encrypted in this browser. A CSV export is plain text, so keep that file private. The passphrase is not stored.</p>
         <div class="footer-actions">
           <button type="button" id="export" class="linkish">Export vault</button>
           <button type="button" id="import" class="linkish">Import vault</button>
+          <button type="button" id="export-csv" class="linkish">Export CSV</button>
+          <button type="button" id="import-csv" class="linkish">Import CSV</button>
           <button type="button" id="lock" class="linkish">Lock</button>
           <button type="button" id="clear" class="linkish danger">Erase vault</button>
         </div>
         <input id="import-file" type="file" accept="application/json" hidden />
+        <input id="import-csv-file" type="file" accept=".csv,text/csv" hidden />
       </section>
     </div>
 
@@ -127,6 +150,7 @@
     </div>
 
     <script src="vault.js"></script>
+    <script src="csv.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>
