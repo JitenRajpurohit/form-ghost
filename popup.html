@@ -41,6 +41,13 @@
       </section>
 
       <section data-panel="details" class="panel" hidden>
+        <div class="resume-box">
+          <p class="lede">Upload a PDF, Word, or text resume. Fillcall reads it in this browser, fills the profile below, and waits for you to review it before saving.</p>
+          <button type="button" id="resume-upload" class="secondary wide">Upload resume</button>
+          <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden />
+          <ul id="resume-found" class="list" hidden></ul>
+          <button type="button" id="resume-save" class="primary wide" hidden>Save extracted details</button>
+        </div>
         <form id="profile-form" autocomplete="off">
           <label>Profile name <input id="profile-name" /></label>
           <label>Use on URLs containing <input id="url-pattern" placeholder="jobs.example.com" /></label>
@@ -151,6 +158,7 @@
 
     <script src="vault.js"></script>
     <script src="csv.js"></script>
+    <script src="resume.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

@@ -5,12 +5,15 @@ const FIELDS = [
 
 const vaultApi = globalThis.FillcallVault;
 const csvApi = globalThis.FillcallCsv;
+const resumeApi = globalThis.FillcallResume;
 const form = document.getElementById("profile-form");
 const statusEl = document.getElementById("status");
 const lockScreen = document.getElementById("lock-screen");
 const app = document.getElementById("app");
 const importFile = document.getElementById("import-file");
 const importCsvFile = document.getElementById("import-csv-file");
+const resumeFile = document.getElementById("resume-file");
+let pendingResumeExtras = [];
 
 let vaultData = null;
 let vaultRecord = null;
@@ -168,8 +171,54 @@ function collectEditor() {
   };
 }
 
+function applyResume(parsed) {
+  const details = readDetails();
+  for (const [key, value] of Object.entries(parsed.details || {})) {
+    if (value) details[key] = value;
+  }
+  writeDetails(details);
+  pendingResumeExtras = parsed.extras || [];
+  const list = document.getElementById("resume-found");
+  list.hidden = false;
+  list.innerHTML = "";
+  const labels = {
+    firstName: "First name", lastName: "Last name", middleName: "Middle name", birthday: "Birthday",
+    email: "Email", phone: "Phone", username: "Username", website: "Website", address1: "Street",
+    address2: "Apartment", city: "City", state: "State", postalCode: "Postal code", country: "Country",
+    company: "Company", jobTitle: "Job title",
+  };
+  const rows = [
+    ...Object.entries(parsed.details || {}).filter(([, value]) => value).map(([key, value]) => (labels[key] || key) + ": " + value),
+    ...pendingResumeExtras.map((item) => item.question + ": " + item.answer),
+  ];
+  if (!rows.length) {
+    list.innerHTML = "<li><span>No profile details were recognized. You can still type them below.</span></li>";
+  } else {
+    for (const row of rows) {
+      const li = document.createElement("li");
+      li.innerHTML = "<span></span>";
+      li.querySelector("span").textContent = row;
+      list.appendChild(li);
+    }
+  }
+  document.getElementById("resume-save").hidden = false;
+}
+
+function mergeResumeExtras() {
+  if (!pendingResumeExtras.length) return;
+  const profile = activeProfile();
+  profile.questions = profile.questions || [];
+  for (const item of pendingResumeExtras) {
+    if (!item.question || !item.answer) continue;
+    if (profile.questions.some((saved) => saved.question === item.question && saved.answer === item.answer)) continue;
+    profile.questions.push({ id: "q-" + Date.now() + "-" + profile.questions.length, question: item.question, answer: item.answer });
+  }
+  pendingResumeExtras = [];
+}
+
 async function persist() {
   collectEditor();
+  mergeResumeExtras();
   const result = await chrome.runtime.sendMessage({ type: "FILLCALL_SAVE_VAULT", data: vaultData });
   if (!result || !result.ok) throw new Error((result && result.error) || "Could not save the vault.");
   const stored = await chrome.storage.local.get({ vault: null });
@@ -303,6 +352,38 @@ document.getElementById("delete-profile").addEventListener("click", async () => 
   renderProfiles();
   renderQuestions();
   showStatus("Deleted that profile.", false);
+});
+
+document.getElementById("resume-upload").addEventListener("click", () => resumeFile.click());
+
+resumeFile.addEventListener("change", async () => {
+  const file = resumeFile.files && resumeFile.files[0];
+  resumeFile.value = "";
+  if (!file || !vaultData) return;
+  if (file.size > 8 * 1024 * 1024) {
+    showStatus("Use a resume smaller than 8 MB.", true);
+    return;
+  }
+  showStatus("Reading the resume in this browser…", false);
+  try {
+    collectEditor();
+    const parsed = await resumeApi.extractResume(file);
+    applyResume(parsed);
+    showStatus(parsed.found ? "Review the extracted details, then save them." : "The resume was read, but no profile details were recognized.", !parsed.found);
+  } catch (error) {
+    showStatus(error.message || "That resume could not be read.", true);
+  }
+});
+
+document.getElementById("resume-save").addEventListener("click", async () => {
+  try {
+    await persist();
+    renderProfiles();
+    renderQuestions();
+    showStatus("Saved the resume details in the encrypted vault.", false);
+  } catch (error) {
+    showStatus(error.message || "Could not save the resume details.", true);
+  }
 });
 
 document.getElementById("add-question").addEventListener("click", async () => {

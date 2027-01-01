@@ -239,6 +239,16 @@ footer p {
 
 .panel { margin-bottom: 8px; }
 
+.resume-box {
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.resume-box .wide { margin-top: 8px; }
+
 .row {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;

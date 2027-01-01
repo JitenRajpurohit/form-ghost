@@ -18,7 +18,7 @@ Chrome asks for access to websites so Fillcall can record a form, wait for the n
 
 1. Open the Fillcall popup.
 2. Create a passphrase of at least 8 characters.
-3. Add your details, then click **Save**.
+3. Add your details, or upload a resume on the **Details** tab, then click **Save**.
 
 If you used an earlier Fillcall build, creating the vault encrypts the details already stored in this browser.
 
@@ -39,6 +39,15 @@ Fillcall fills in this order:
 A small local model, about 8 MB, helps match a form question to an answer you already saved. It does not invent answers, and it does not send the question anywhere. Save the question in wording close to the form when you can.
 
 Fill speed, the pause between fields, and the wait for a loading page are in **Settings**.
+
+## Upload a resume
+
+1. Open the **Details** tab.
+2. Click **Upload resume** and choose a PDF, Word `.docx`, or text file.
+3. Review the extracted name, contact, address, and work details.
+4. Click **Save extracted details**.
+
+The file is read in this browser and is not uploaded. Skills, education, a summary, LinkedIn, and GitHub are saved as questions so later forms can reuse them. A scanned PDF with no text cannot be read. Check the fields before saving, because resume layouts vary.
 
 ## Save your own questions
 
@@ -75,7 +84,9 @@ Open [http://127.0.0.1:4173/demo/](http://127.0.0.1:4173/demo/). Save a question
 ## Check the matcher, vault, and backup
 
 ```bash
-node --test tests/fill-engine.test.mjs tests/vault-matcher.test.mjs tests/csv-sync.test.mjs
+node --test tests/fill-engine.test.mjs tests/vault-matcher.test.mjs tests/csv-sync.test.mjs tests/resume.test.mjs
 ```
 
 The matcher uses a quantized copy of the MIT-licensed `potion-base-8M` embedding table. See `model/LICENSE.txt`.
+
+PDF text is read with Mozilla pdf.js 6.5.438, licensed under Apache-2.0. See `vendor/pdfjs/LICENSE`.
