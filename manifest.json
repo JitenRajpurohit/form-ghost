@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Fillcall",
+  "name": "Form Ghost",
   "version": "1.3.0",
   "description": "Record a form or save your answers, then fill it in one click. Details stay encrypted, with optional Chrome sync.",
   "minimum_chrome_version": "109",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Fillcall",
+    "default_title": "Form Ghost",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

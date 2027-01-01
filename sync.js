@@ -21,6 +21,6 @@
 
   const api = { CHUNK, LIMIT, META, PREFIX, splitPayload, joinPayload, chunkKeys };
 
-  root.FillcallSync = api;
+  root.FormGhostSync = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

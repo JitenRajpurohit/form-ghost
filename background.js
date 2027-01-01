@@ -1,8 +1,8 @@
 importScripts("vault.js", "matcher.js", "sync.js");
 
-const vaultApi = globalThis.FillcallVault;
-const matcher = globalThis.FillcallMatcher;
-const syncApi = globalThis.FillcallSync;
+const vaultApi = globalThis.FormGhostVault;
+const matcher = globalThis.FormGhostMatcher;
+const syncApi = globalThis.FormGhostSync;
 
 function restrictedUrl(url) {
   if (!url) return false;
@@ -109,7 +109,7 @@ async function loadVault() {
 
 async function saveVault(data) {
   const current = await loadVault();
-  if (!current.key || !current.record) throw new Error("Unlock Fillcall before saving.");
+  if (!current.key || !current.record) throw new Error("Unlock Form Ghost before saving.");
   const normalized = vaultApi.normalizeVault(data);
   const record = await vaultApi.reseal(current.key, current.record, normalized);
   const updatedAt = Date.now();
@@ -195,7 +195,7 @@ async function replayAcrossPages(tabId, recording, settings) {
     try { await inject(tabId); } catch (_error) { break; }
     try {
       const result = await chrome.tabs.sendMessage(tabId, {
-        type: "FILLCALL_REPLAY",
+        type: "FORM_GHOST_REPLAY",
         recording: { ...recording, steps },
         settings,
         startIndex: index,
@@ -244,8 +244,8 @@ async function fillTab(tabId) {
   }
 
   const vault = await loadVault();
-  if (vault.missing) return { ok: false, filled: 0, error: "Create your Fillcall vault first." };
-  if (vault.locked || !vault.data) return { ok: false, filled: 0, error: "Unlock Fillcall before filling a form." };
+  if (vault.missing) return { ok: false, filled: 0, error: "Create your Form Ghost vault first." };
+  if (vault.locked || !vault.data) return { ok: false, filled: 0, error: "Unlock Form Ghost before filling a form." };
 
   const profile = activeProfile(vault.data, tab.url || "");
   const recording = recordingFor(vault.data, tab.url || "");
@@ -260,7 +260,7 @@ async function fillTab(tabId) {
 
   const latest = await chrome.tabs.get(tabId).catch(() => tab);
   const frames = await fillFrames(tabId, {
-    type: "FILLCALL_FILL",
+    type: "FORM_GHOST_FILL",
     profile: profile ? profile.details : {},
     questions: profile ? profile.questions : [],
     recording: null,
@@ -268,7 +268,7 @@ async function fillTab(tabId) {
     settings,
   });
   if (!frames.reached && !filled) {
-    return { ok: false, filled: 0, error: "Fillcall could not reach this page. Reload the tab and try again." };
+    return { ok: false, filled: 0, error: "Form Ghost could not reach this page. Reload the tab and try again." };
   }
   filled += frames.filled;
   matched += frames.matched;
@@ -321,7 +321,7 @@ async function recordingState() {
 
 async function startRecording() {
   const vault = await loadVault();
-  if (vault.missing || vault.locked) return { ok: false, error: "Unlock Fillcall before recording." };
+  if (vault.missing || vault.locked) return { ok: false, error: "Unlock Form Ghost before recording." };
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab || !tab.id || restrictedUrl(tab.url)) return { ok: false, error: "Open a normal website form to record it." };
   await chrome.storage.session.set({
@@ -329,10 +329,10 @@ async function startRecording() {
     recordingTabId: tab.id,
   });
   await inject(tab.id);
-  await chrome.tabs.sendMessage(tab.id, { type: "FILLCALL_RECORD_START" }).catch(() => {});
+  await chrome.tabs.sendMessage(tab.id, { type: "FORM_GHOST_RECORD_START" }).catch(() => {});
   const frames = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: () => true }).catch(() => []);
   for (const frame of frames || []) {
-    if (frame.frameId) chrome.tabs.sendMessage(tab.id, { type: "FILLCALL_RECORD_START" }, { frameId: frame.frameId }).catch(() => {});
+    if (frame.frameId) chrome.tabs.sendMessage(tab.id, { type: "FORM_GHOST_RECORD_START" }, { frameId: frame.frameId }).catch(() => {});
   }
   await chrome.action.setBadgeBackgroundColor({ color: "#8f2d2d", tabId: tab.id });
   await chrome.action.setBadgeText({ text: "REC", tabId: tab.id });
@@ -355,7 +355,7 @@ async function resumeRecording(tabId) {
   if (!state || state.tabId !== tabId) return;
   try {
     await inject(tabId);
-    await chrome.tabs.sendMessage(tabId, { type: "FILLCALL_RECORD_RESUME" });
+    await chrome.tabs.sendMessage(tabId, { type: "FORM_GHOST_RECORD_RESUME" });
     await chrome.action.setBadgeBackgroundColor({ color: "#8f2d2d", tabId });
     await chrome.action.setBadgeText({ text: "REC", tabId });
   } catch (_error) {
@@ -365,11 +365,11 @@ async function resumeRecording(tabId) {
 
 async function stopRecording(name) {
   const vault = await loadVault();
-  if (vault.missing || vault.locked || !vault.data) return { ok: false, error: "Unlock Fillcall before saving a recording." };
+  if (vault.missing || vault.locked || !vault.data) return { ok: false, error: "Unlock Form Ghost before saving a recording." };
   const state = await recordingState();
   if (!state || !state.tabId) return { ok: false, error: "No recording is in progress." };
   let captured = null;
-  try { captured = await chrome.tabs.sendMessage(state.tabId, { type: "FILLCALL_RECORD_STOP" }); }
+  try { captured = await chrome.tabs.sendMessage(state.tabId, { type: "FORM_GHOST_RECORD_STOP" }); }
   catch (_error) { captured = null; }
   await chrome.storage.session.remove(["recording", "recordingTabId"]);
   await chrome.action.setBadgeText({ text: "", tabId: state.tabId }).catch(() => {});
@@ -442,14 +442,14 @@ async function maybeAutoFill(tabId, url) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message) return undefined;
 
-  if (message.type === "FILLCALL_FILL_ACTIVE") {
+  if (message.type === "FORM_GHOST_FILL_ACTIVE") {
     fillActiveTab().then(sendResponse).catch((error) => {
       sendResponse({ ok: false, filled: 0, error: error && error.message ? error.message : "Fill failed." });
     });
     return true;
   }
 
-  if (message.type === "FILLCALL_MATCH_QUESTIONS") {
+  if (message.type === "FORM_GHOST_MATCH_QUESTIONS") {
     matcher.ensureLoaded(readModel).then(() => {
       const matches = matcher.matchFields(message.fields || [], message.questions || []);
       sendResponse({ ok: true, matches });
@@ -459,29 +459,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  if (message.type === "FILLCALL_RECORD_START") {
+  if (message.type === "FORM_GHOST_RECORD_START") {
     startRecording().then(sendResponse).catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
 
-  if (message.type === "FILLCALL_RECORD_STOP") {
+  if (message.type === "FORM_GHOST_RECORD_STOP") {
     stopRecording(message.name).then(sendResponse).catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
 
-  if (message.type === "FILLCALL_RECORD_STEP") {
+  if (message.type === "FORM_GHOST_RECORD_STEP") {
     appendRecordStep(message.step, sender).then(() => sendResponse({ ok: true })).catch(() => sendResponse({ ok: false }));
     return true;
   }
 
-  if (message.type === "FILLCALL_SAVE_VAULT") {
+  if (message.type === "FORM_GHOST_SAVE_VAULT") {
     saveVault(message.data).then((saved) => sendResponse({ ok: true, updatedAt: saved.updatedAt })).catch((error) => {
       sendResponse({ ok: false, error: error && error.message ? error.message : "Could not save the vault." });
     });
     return true;
   }
 
-  if (message.type === "FILLCALL_SYNC_STATUS") {
+  if (message.type === "FORM_GHOST_SYNC_STATUS") {
     Promise.all([
       chrome.storage.session.get({ syncStatus: null }),
       chrome.storage.local.get({ vaultUpdatedAt: 0 }),
@@ -491,7 +491,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  if (message.type === "FILLCALL_RECONCILE_SYNC") {
+  if (message.type === "FORM_GHOST_RECONCILE_SYNC") {
     reconcileSync().then(sendResponse).catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
@@ -508,8 +508,8 @@ chrome.commands.onCommand.addListener((command) => {
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "fillcall-fill", title: "Fill this page with Fillcall", contexts: ["page", "editable"] });
-    chrome.contextMenus.create({ id: "fillcall-record", title: "Record this form with Fillcall", contexts: ["page", "editable"] });
+    chrome.contextMenus.create({ id: "form-ghost-fill", title: "Fill this page with Form Ghost", contexts: ["page", "editable"] });
+    chrome.contextMenus.create({ id: "form-ghost-record", title: "Record this form with Form Ghost", contexts: ["page", "editable"] });
   });
   reconcileSync().catch(() => {});
 });
@@ -520,8 +520,8 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (!tab || !tab.id) return;
-  if (info.menuItemId === "fillcall-fill") fillActiveTab();
-  if (info.menuItemId === "fillcall-record") startRecording();
+  if (info.menuItemId === "form-ghost-fill") fillActiveTab();
+  if (info.menuItemId === "form-ghost-record") startRecording();
 });
 
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {

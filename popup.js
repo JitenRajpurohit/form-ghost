@@ -3,9 +3,9 @@ const FIELDS = [
   "website", "address1", "address2", "city", "state", "postalCode", "country", "company", "jobTitle",
 ];
 
-const vaultApi = globalThis.FillcallVault;
-const csvApi = globalThis.FillcallCsv;
-const resumeApi = globalThis.FillcallResume;
+const vaultApi = globalThis.FormGhostVault;
+const csvApi = globalThis.FormGhostCsv;
+const resumeApi = globalThis.FormGhostResume;
 const form = document.getElementById("profile-form");
 const statusEl = document.getElementById("status");
 const lockScreen = document.getElementById("lock-screen");
@@ -138,7 +138,7 @@ async function refreshSyncStatus() {
     el.textContent = "Chrome sync is off. The encrypted vault stays on this browser.";
     return;
   }
-  const result = await chrome.runtime.sendMessage({ type: "FILLCALL_SYNC_STATUS" });
+  const result = await chrome.runtime.sendMessage({ type: "FORM_GHOST_SYNC_STATUS" });
   const status = result && result.status;
   if (status && status.reason === "too-large") {
     el.textContent = "This vault is too large for Chrome sync. Export the encrypted file to move it.";
@@ -219,7 +219,7 @@ function mergeResumeExtras() {
 async function persist() {
   collectEditor();
   mergeResumeExtras();
-  const result = await chrome.runtime.sendMessage({ type: "FILLCALL_SAVE_VAULT", data: vaultData });
+  const result = await chrome.runtime.sendMessage({ type: "FORM_GHOST_SAVE_VAULT", data: vaultData });
   if (!result || !result.ok) throw new Error((result && result.error) || "Could not save the vault.");
   const stored = await chrome.storage.local.get({ vault: null });
   vaultRecord = stored.vault;
@@ -246,7 +246,7 @@ function showLock(isNew) {
   lockScreen.hidden = false;
   document.getElementById("confirm-wrap").hidden = !isNew;
   document.getElementById("lock-copy").textContent = isNew
-    ? "Create a passphrase. Fillcall encrypts your details in this browser. Chrome sync, if you leave it on, carries only the encrypted vault."
+    ? "Create a passphrase. Form Ghost encrypts your details in this browser. Chrome sync, if you leave it on, carries only the encrypted vault."
     : "Enter your passphrase to unlock the vault in this browser.";
   document.getElementById("unlock").textContent = isNew ? "Create vault" : "Unlock vault";
 }
@@ -275,7 +275,7 @@ async function unlockOrCreate() {
       await chrome.storage.local.set({ vault: vaultRecord, vaultUpdatedAt: Date.now() });
       await chrome.storage.local.remove(["profile", "settings", "lastFill"]);
     } else {
-      await chrome.runtime.sendMessage({ type: "FILLCALL_RECONCILE_SYNC" });
+      await chrome.runtime.sendMessage({ type: "FORM_GHOST_RECONCILE_SYNC" });
       const stored = await chrome.storage.local.get({ vault: null });
       vaultRecord = stored.vault || vaultRecord;
       const opened = await vaultApi.decryptVault(passphrase, vaultRecord);
@@ -423,7 +423,7 @@ document.getElementById("fill").addEventListener("click", async () => {
   }
   await persist();
   showStatus("Filling this page…", false);
-  const result = await chrome.runtime.sendMessage({ type: "FILLCALL_FILL_ACTIVE" });
+  const result = await chrome.runtime.sendMessage({ type: "FORM_GHOST_FILL_ACTIVE" });
   if (!result || !result.ok) showStatus((result && result.error) || "Could not fill this page.", true);
   else showStatus(result.message || "Filled this page.", result.filled === 0);
 });
@@ -431,13 +431,13 @@ document.getElementById("fill").addEventListener("click", async () => {
 document.getElementById("record-start").addEventListener("click", async () => {
   if (!vaultData) return showStatus("Unlock the vault first.", true);
   await persist();
-  const result = await chrome.runtime.sendMessage({ type: "FILLCALL_RECORD_START" });
+  const result = await chrome.runtime.sendMessage({ type: "FORM_GHOST_RECORD_START" });
   showStatus(result.ok ? result.message : result.error, !result.ok);
 });
 
 document.getElementById("record-stop").addEventListener("click", async () => {
   const result = await chrome.runtime.sendMessage({
-    type: "FILLCALL_RECORD_STOP",
+    type: "FORM_GHOST_RECORD_STOP",
     name: document.getElementById("recording-name").value.trim(),
   });
   if (!result.ok) {
@@ -472,13 +472,13 @@ function download(filename, text, type) {
 
 document.getElementById("export").addEventListener("click", async () => {
   await persist();
-  download("fillcall-vault.json", JSON.stringify(vaultRecord, null, 2), "application/json");
+  download("form-ghost-vault.json", JSON.stringify(vaultRecord, null, 2), "application/json");
   showStatus("Exported the encrypted vault. The passphrase is still required to open it.", false);
 });
 
 document.getElementById("export-csv").addEventListener("click", async () => {
   await persist();
-  download("fillcall-profiles.csv", csvApi.exportVaultCsv(vaultData), "text/csv");
+  download("form-ghost-profiles.csv", csvApi.exportVaultCsv(vaultData), "text/csv");
   showStatus("Exported a plain-text CSV. Keep that file private.", false);
 });
 
@@ -500,7 +500,7 @@ importFile.addEventListener("change", async () => {
     showLock(false);
     showStatus("Imported an encrypted vault. Enter its passphrase to unlock it.", false);
   } catch (_error) {
-    showStatus("That file is not an encrypted Fillcall vault.", true);
+    showStatus("That file is not an encrypted Form Ghost vault.", true);
   }
 });
 
@@ -534,7 +534,7 @@ document.getElementById("clear").addEventListener("click", async () => {
 });
 
 async function boot() {
-  await chrome.runtime.sendMessage({ type: "FILLCALL_RECONCILE_SYNC" }).catch(() => {});
+  await chrome.runtime.sendMessage({ type: "FORM_GHOST_RECONCILE_SYNC" }).catch(() => {});
   const stored = await chrome.storage.local.get({ vault: null, profile: null });
   vaultRecord = stored.vault;
   if (!vaultRecord) {
@@ -560,4 +560,4 @@ async function boot() {
   showLock(false);
 }
 
-boot().catch(() => showStatus("Could not open Fillcall.", true));
+boot().catch(() => showStatus("Could not open Form Ghost.", true));

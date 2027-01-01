@@ -1,8 +1,8 @@
-# Fillcall
+# Form Ghost
 
-Fillcall is a browser extension that fills a web form when you ask. You can save a profile, save your own questions and answers, or record a form once and play it back later.
+Form Ghost is a browser extension that fills a web form when you ask. You can save a profile, save your own questions and answers, or record a form once and play it back later.
 
-Your details are encrypted in this browser with a passphrase you choose. Fillcall does not create an account. Password and card fields are left empty.
+Your details are encrypted in this browser with a passphrase you choose. Form Ghost does not create an account. Password and card fields are left empty.
 
 ## Load it in Chrome or Edge
 
@@ -10,27 +10,27 @@ Your details are encrypted in this browser with a passphrase you choose. Fillcal
 2. Turn on **Developer mode**.
 3. Choose **Load unpacked**.
 4. Select this project folder, the one that contains `manifest.json`.
-5. Pin Fillcall if you want the popup nearby.
+5. Pin Form Ghost if you want the popup nearby.
 
-Chrome asks for access to websites so Fillcall can record a form, wait for the next step, and fill the page you open. The extension uses that access only for those actions.
+Chrome asks for access to websites so Form Ghost can record a form, wait for the next step, and fill the page you open. The extension uses that access only for those actions.
 
 ## First use
 
-1. Open the Fillcall popup.
+1. Open the Form Ghost popup.
 2. Create a passphrase of at least 8 characters.
 3. Add your details, or upload a resume on the **Details** tab, then click **Save**.
 
-If you used an earlier Fillcall build, creating the vault encrypts the details already stored in this browser.
+If you used an earlier Form Ghost build, creating the vault encrypts the details already stored in this browser.
 
 The passphrase is not saved. If you forget it, the vault cannot be recovered. **Lock** closes the vault until you enter the passphrase again.
 
 ## Fill a form
 
 1. Open the page with the form.
-2. Unlock Fillcall if needed.
-3. Click **Fill this page**, press `Alt+Shift+F`, or right-click and choose **Fill this page with Fillcall**.
+2. Unlock Form Ghost if needed.
+3. Click **Fill this page**, press `Alt+Shift+F`, or right-click and choose **Fill this page with Form Ghost**.
 
-Fillcall fills in this order:
+Form Ghost fills in this order:
 
 1. A recording saved for that same page address, including recorded Next clicks when click replay is on
 2. The active profile's name, contact, address, and work details, unless **Recognize and fill new forms** is off
@@ -63,7 +63,7 @@ The next time that page is open, **Fill this page** restores the recorded values
 
 ## Profiles
 
-You can keep more than one profile, duplicate a profile, and limit a profile to URLs that contain a site name. If a profile has a URL match, Fillcall uses that profile on those pages. Turn on **Fill matching sites when the page opens** if those pages should fill without a click.
+You can keep more than one profile, duplicate a profile, and limit a profile to URLs that contain a site name. If a profile has a URL match, Form Ghost uses that profile on those pages. Turn on **Fill matching sites when the page opens** if those pages should fill without a click.
 
 ## Backup and sync
 
@@ -71,7 +71,7 @@ You can keep more than one profile, duplicate a profile, and limit a profile to 
 
 **Export CSV** and **Import CSV** move profiles, questions, and recordings as plain text. Keep a CSV file private.
 
-When **Sync the encrypted vault with Chrome** is on, Fillcall copies the encrypted vault through Chrome sync to other Chrome browsers signed into the same profile. The other browser still needs the passphrase. If the vault is too large for Chrome sync, export the encrypted file instead.
+When **Sync the encrypted vault with Chrome** is on, Form Ghost copies the encrypted vault through Chrome sync to other Chrome browsers signed into the same profile. The other browser still needs the passphrase. If the vault is too large for Chrome sync, export the encrypted file instead.
 
 ## Try the practice form
 

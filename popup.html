@@ -3,27 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Fillcall</title>
+    <title>Form Ghost</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <header class="top">
       <div>
         <p class="eyebrow">Private vault</p>
-        <h1>Fillcall</h1>
+        <h1>Form Ghost</h1>
       </div>
       <p class="hint">Alt+Shift+F</p>
     </header>
 
     <section id="lock-screen" class="lock" hidden>
-      <p id="lock-copy" class="lede">Create a passphrase. Fillcall encrypts your details in this browser and never sends them anywhere.</p>
+      <p id="lock-copy" class="lede">Create a passphrase. Form Ghost encrypts your details in this browser and never sends them anywhere.</p>
       <label>Passphrase <input id="passphrase" type="password" autocomplete="new-password" /></label>
       <label id="confirm-wrap">Confirm passphrase <input id="passphrase-confirm" type="password" autocomplete="new-password" /></label>
       <button type="button" id="unlock" class="primary wide">Unlock vault</button>
     </section>
 
     <div id="app" hidden>
-      <nav class="tabs" aria-label="Fillcall sections">
+      <nav class="tabs" aria-label="Form Ghost sections">
         <button type="button" data-tab="fill" class="tab active">Fill</button>
         <button type="button" data-tab="details" class="tab">Details</button>
         <button type="button" data-tab="questions" class="tab">Questions</button>
@@ -42,7 +42,7 @@
 
       <section data-panel="details" class="panel" hidden>
         <div class="resume-box">
-          <p class="lede">Upload a PDF, Word, or text resume. Fillcall reads it in this browser, fills the profile below, and waits for you to review it before saving.</p>
+          <p class="lede">Upload a PDF, Word, or text resume. Form Ghost reads it in this browser, fills the profile below, and waits for you to review it before saving.</p>
           <button type="button" id="resume-upload" class="secondary wide">Upload resume</button>
           <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden />
           <ul id="resume-found" class="list" hidden></ul>
@@ -94,7 +94,7 @@
       </section>
 
       <section data-panel="questions" class="panel" hidden>
-        <p class="lede">Save a question the way a form asks it, plus the answer. Fillcall reuses that answer when the same question shows up again.</p>
+        <p class="lede">Save a question the way a form asks it, plus the answer. Form Ghost reuses that answer when the same question shows up again.</p>
         <label>Question <input id="question-text" placeholder="Which studio are you applying to?" /></label>
         <label>Answer <input id="answer-text" placeholder="North Pier Studio" /></label>
         <button type="button" id="add-question" class="secondary wide">Save question</button>

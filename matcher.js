@@ -181,6 +181,6 @@
   }
 
   const api = { ensureLoaded, matchFields, bestAnswer, embed, tokenize, normalizeText };
-  root.FillcallMatcher = api;
+  root.FormGhostMatcher = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

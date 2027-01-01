@@ -1,8 +1,8 @@
 (function () {
-  if (window.__fillcallInstalled) return;
-  window.__fillcallInstalled = true;
+  if (window.__formGhostInstalled) return;
+  window.__formGhostInstalled = true;
 
-  const engine = globalThis.FillcallEngine;
+  const engine = globalThis.FormGhostEngine;
   let recording = false;
   const recorded = new Map();
   const recordedSteps = [];
@@ -135,7 +135,7 @@
   }
 
   function markFilled(el) {
-    el.setAttribute("data-fillcall", "filled");
+    el.setAttribute("data-form-ghost", "filled");
     const previous = el.style.outline;
     el.style.outline = "2px solid #0f6e56";
     setTimeout(() => { el.style.outline = previous; }, 700);
@@ -480,7 +480,7 @@
 
     if (settings.smartMatch !== false && unmatched.length && payload.questions && payload.questions.length) {
       const answers = await chrome.runtime.sendMessage({
-        type: "FILLCALL_MATCH_QUESTIONS",
+        type: "FORM_GHOST_MATCH_QUESTIONS",
         fields: unmatched.map((item, index) => ({ index, text: item.text })),
         questions: payload.questions,
       });
@@ -525,7 +525,7 @@
     recorded.set(key, snap);
     if (!previous || previous.value !== snap.value || previous.checked !== snap.checked) {
       recordedSteps.push(snap);
-      chrome.runtime.sendMessage({ type: "FILLCALL_RECORD_STEP", step: snap, url: location.href, title: document.title }).catch(() => {});
+      chrome.runtime.sendMessage({ type: "FORM_GHOST_RECORD_STEP", step: snap, url: location.href, title: document.title }).catch(() => {});
     }
   }
 
@@ -550,7 +550,7 @@
     };
     if (!step.selector && !step.text) return;
     recordedSteps.push(step);
-    chrome.runtime.sendMessage({ type: "FILLCALL_RECORD_STEP", step, url: location.href, title: document.title }).catch(() => {});
+    chrome.runtime.sendMessage({ type: "FORM_GHOST_RECORD_STEP", step, url: location.href, title: document.title }).catch(() => {});
   }
 
   function startRecording() {
@@ -587,23 +587,23 @@
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message) return undefined;
-    if (message.type === "FILLCALL_FILL") {
+    if (message.type === "FORM_GHOST_FILL") {
       fillPage(message).then(sendResponse).catch((error) => {
         sendResponse({ ok: false, filled: 0, error: error && error.message ? error.message : "Fill failed." });
       });
       return true;
     }
-    if (message.type === "FILLCALL_REPLAY") {
+    if (message.type === "FORM_GHOST_REPLAY") {
       replayFrom(message.recording, message.settings || {}, message.startIndex || 0).then(sendResponse).catch((error) => {
         sendResponse({ ok: false, filled: 0, error: error && error.message ? error.message : "Replay failed." });
       });
       return true;
     }
-    if (message.type === "FILLCALL_RECORD_START" || message.type === "FILLCALL_RECORD_RESUME") {
+    if (message.type === "FORM_GHOST_RECORD_START" || message.type === "FORM_GHOST_RECORD_RESUME") {
       sendResponse(startRecording());
       return false;
     }
-    if (message.type === "FILLCALL_RECORD_STOP") {
+    if (message.type === "FORM_GHOST_RECORD_STOP") {
       sendResponse(stopRecording());
       return false;
     }

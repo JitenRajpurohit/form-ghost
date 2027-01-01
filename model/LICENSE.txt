@@ -2,7 +2,7 @@ potion-base-8M embedding table
 Source: https://huggingface.co/minishlab/potion-base-8M
 License: MIT
 
-Fillcall stores a quantized copy of the model's static embedding table and vocabulary so question matching can run inside the browser. The original model is distilled from BAAI bge-base-en-v1.5.
+Form Ghost stores a quantized copy of the model's static embedding table and vocabulary so question matching can run inside the browser. The original model is distilled from BAAI bge-base-en-v1.5.
 
 MIT License
 

@@ -162,6 +162,6 @@
     base64ToBytes,
   };
 
-  root.FillcallVault = api;
+  root.FormGhostVault = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
